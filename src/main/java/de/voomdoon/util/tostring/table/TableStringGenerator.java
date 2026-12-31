@@ -12,8 +12,6 @@ import de.voomdoon.util.commons.string.WhitespaceCounter;
 
 //FEATURE #26: Support correct width calculation for Unicode symbols
 
-//FEATURE #31: Separate column separator from column padding
-
 /**
  * Generates a formatted string representation of a table from a matrix of {@link String} values.
  * <ul>
@@ -57,6 +55,11 @@ public class TableStringGenerator {
 		private String columnSeparator = DefaultValues.COLUMN_SEPARATOR;
 
 		/**
+		 * An unset padding preserves the spaces in the supplied separator.
+		 */
+		private Integer columnPadding;
+
+		/**
 		 * @since 0.1.0
 		 */
 		private String nullValue = DefaultValues.NULL_VALUE;
@@ -69,11 +72,37 @@ public class TableStringGenerator {
 		 * @since 0.1.0
 		 */
 		public TableStringGenerator build() {
-			return new TableStringGenerator(nullValue, columnSeparator);
+			if (columnPadding == null) {
+				return new TableStringGenerator(nullValue, columnSeparator);
+			}
+
+			String padding = " ".repeat(columnPadding);
+			return new TableStringGenerator(nullValue, padding + columnSeparator.strip() + padding);
 		}
 
 		/**
-		 * Sets the column separator. Defaults to "{@code  | }".
+		 * Sets the number of spaces on each side of the separator, replacing any surrounding
+		 * whitespace in the separator itself. The order of the builder calls does not matter.
+		 *
+		 * @param spaces
+		 *            Number of spaces per side, or zero for no padding
+		 * @return this {@link Builder}
+		 * @throws IllegalArgumentException if the number of spaces is negative
+		 * @since 0.1.1
+		 */
+		public Builder setColumnPadding(int spaces) {
+			if (spaces < 0) {
+				throw new IllegalArgumentException("Column padding cannot be negative");
+			}
+
+			this.columnPadding = spaces;
+
+			return this;
+		}
+
+		/**
+		 * Sets the column separator. Defaults to {@code │} with a space on either side.
+		 * A custom separator is used as supplied unless {@link #setColumnPadding(int)} is called.
 		 * 
 		 * @param columnSeparator
 		 *            The {@link String} to use as column separator
@@ -426,6 +455,8 @@ public class TableStringGenerator {
 	 */
 	private final String columnSeparator;
 
+	private final String headlineColumnSeparator;
+
 	/**
 	 * @since 0.1.0
 	 */
@@ -441,6 +472,11 @@ public class TableStringGenerator {
 	private TableStringGenerator(String nullValue, String columnSeparator) {
 		this.nullValue = nullValue;
 		this.columnSeparator = columnSeparator;
+
+		int before = WhitespaceCounter.SPACE.countLeading(columnSeparator);
+		int after = Math.min(WhitespaceCounter.SPACE.countTrailing(columnSeparator), columnSeparator.length() - before);
+		String marker = columnSeparator.substring(before, columnSeparator.length() - after);
+		this.headlineColumnSeparator = "─".repeat(before) + ("│".equals(marker) ? "┼" : marker) + "─".repeat(after);
 	}
 
 	/**
@@ -521,15 +557,7 @@ public class TableStringGenerator {
 			sb.append("─".repeat(context.columns[iColumn].textWidth));
 
 			if (iColumn < headline.length - 1) {
-				sb.append("─".repeat(WhitespaceCounter.SPACE.countLeading(columnSeparator)));
-
-				if (columnSeparator.equals(DefaultValues.COLUMN_SEPARATOR)) {
-					sb.append("┼");
-				} else {
-					sb.append(columnSeparator);
-				}
-
-				sb.append("─".repeat(WhitespaceCounter.SPACE.countTrailing(columnSeparator)));
+				sb.append(headlineColumnSeparator);
 			}
 		}
 

@@ -63,6 +63,18 @@ A:B
 a:b
 ```
 
+### Column Padding
+
+Use `setColumnPadding(n)` to put `n` spaces on each side of the separator. The setting replaces any surrounding whitespace in the separator and works in either builder order. Without it, a custom separator is used as supplied and the default remains ` │ `.
+
+```java
+TableStringGenerator generator = TableStringGenerator.builder()
+    .setColumnSeparator(":")
+    .setColumnPadding(1)
+    .build();
+System.out.println(generator.toString(new String[][] { {"a", "b"} })); // a : b
+```
+
 ### Custom Null Value
 
 ```java

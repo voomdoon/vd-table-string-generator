@@ -39,6 +39,48 @@ class TableStringGeneratorTest {
 		@Nested
 		class SetColumnSeparatorTest {
 
+			@Test
+			void test_noPadding() {
+				TableStringGenerator generator = TableStringGenerator.builder().setColumnPadding(0).build();
+
+				String actual = generator.toString(new String[][] { { "a", "b" } }, new String[] { "A", "B" });
+
+				assertThat(actual).isEqualTo("A│B\n─┼─\na│b");
+			}
+
+			@Test
+			void test_paddingBeforeSeparator() {
+				Builder builder = TableStringGenerator.builder().setColumnPadding(2).setColumnSeparator("::");
+
+				String actual = builder.build().toString(new String[][] { { "a", "b" } }, new String[] { "A", "B" });
+
+				assertThat(actual).isEqualTo("A  ::  B\n───::───\na  ::  b");
+			}
+
+			@Test
+			void test_paddingReplacesSeparatorSpaces() {
+				Builder builder = TableStringGenerator.builder().setColumnSeparator("  :  ").setColumnPadding(1);
+
+				String actual = builder.build().toString(new String[][] { { "a", "b" } }, new String[] { "A", "B" });
+
+				assertThat(actual).isEqualTo("A : B\n──:──\na : b");
+			}
+
+			@Test
+			void test_paddingWithoutMarker() {
+				Builder builder = TableStringGenerator.builder().setColumnSeparator("").setColumnPadding(1);
+
+				String actual = builder.build().toString(new String[][] { { "a", "b" } }, new String[] { "A", "B" });
+
+				assertThat(actual).isEqualTo("A  B\n────\na  b");
+			}
+
+			@Test
+			void test_negativePadding() {
+				assertThatThrownBy(() -> TableStringGenerator.builder().setColumnPadding(-1))
+						.isInstanceOf(IllegalArgumentException.class);
+			}
+
 			/**
 			 * @since 0.1.0
 			 */
